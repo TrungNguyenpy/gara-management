@@ -1,13 +1,7 @@
 "use client"
 
-import {
-  FileText, Calendar, Settings2,
-  ChevronRight, ChevronLeft, Hash, Package
-} from "lucide-react"
-
-const HEADERS_PHIEU = ["Mã phiếu", "Thông tin xe", "Ngày lập", "Tổng tiền", ""]
-const HEADERS_CHITIET = ["Vật tư/Phụ tùng", "Số lượng", "Tiền công", "Thành tiền"]
-
+import { Settings2, ChevronRight, ChevronLeft } from "lucide-react"
+import { Fragment } from "react"
 interface Props {
   phieuList: any[]
   selectedPhieu: any
@@ -25,208 +19,232 @@ export default function PhieuTable({
   chiTiet,
   onSelectPhieu,
   onEdit,
-  currentPage,   // 🔹 Fix #1: destructure đủ props (code gốc thiếu 3 props này)
+  currentPage,
   totalPages,
   onPageChange,
 }: Props) {
   return (
-    <div className="space-y-8">
-      {/* --- BẢNG DANH SÁCH PHIẾU --- */}
-      <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden">
-        <div className="p-6 border-b border-slate-50 flex justify-between items-center">
-          <h2 className="text-xl font-black text-slate-800 flex items-center gap-2">
-            <FileText className="text-blue-600 w-5 h-5" />
-            Lịch sử phiếu sửa chữa
-          </h2>
-          <span className="text-[10px] font-black bg-blue-50 text-blue-600 px-3 py-1 rounded-full uppercase tracking-widest">
-            {phieuList.length} Phiếu
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/50">
-                {HEADERS_PHIEU.map((col) => (
-                  <th key={col} className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                    {col}
-                  </th>
-                ))}
+    <div className="flex flex-col">
+      {/* ── Main Table ── */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50">
+              {["Mã phiếu", "Biển số", "Chủ xe", "Ngày lập", "Tổng tiền", "Hạng mục", ""].map((h) => (
+                <th
+                  key={h}
+                  className="px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {phieuList.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-5 py-16 text-center text-sm text-slate-400">
+                  Chưa có phiếu sửa chữa nào
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {phieuList.map((p) => {
+            ) : (
+              phieuList.map((p) => {
                 const isSelected = selectedPhieu?.maphieusc === p.maphieusc
                 return (
-                  <tr
-                    key={p.maphieusc}
-                    onClick={() => onSelectPhieu(p)}
-                    className={`group cursor-pointer transition-all ${
-                      isSelected ? "bg-blue-50/50" : "hover:bg-slate-50/80"
-                    }`}
-                  >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <Hash className="w-3 h-3 text-slate-400" />
-                        <span className="font-bold text-slate-700">{p.maphieusc}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <span className="bg-slate-900 text-white font-mono text-[11px] px-2 py-0.5 rounded-md w-fit mb-1">
+                  <Fragment key={p.maphieusc}>
+                    <tr
+                      key={p.maphieusc}
+                      onClick={() => onSelectPhieu(p)}
+                      className={`group border-b border-slate-100 cursor-pointer transition-colors ${
+                        isSelected
+                          ? "bg-slate-50 border-l-2 border-l-slate-900"
+                          : "hover:bg-slate-50"
+                      }`}
+                    >
+                      {/* Mã phiếu */}
+                      <td className="px-5 py-3">
+                        <span className="font-mono text-xs font-semibold text-slate-500">
+                          #{String(p.maphieusc).padStart(4, "0")}
+                        </span>
+                      </td>
+
+                      {/* Biển số */}
+                      <td className="px-5 py-3">
+                        <span className="inline-block font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
                           {p.xe?.bienso ?? "—"}
                         </span>
-                        <span className="text-sm font-bold text-slate-600">{p.xe?.tenchuxe ?? "—"}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-slate-500 text-sm font-medium">
-                        <Calendar className="w-4 h-4 text-slate-300" />
-                        {p.ngaysuachua
-                          ? new Date(p.ngaysuachua).toLocaleDateString("vi-VN")
-                          : "—"}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-blue-600 font-black">
-                      {(p.tongtien ?? 0).toLocaleString()}{" "}
-                      <span className="text-[10px] ml-0.5">VND</span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        className="opacity-0 group-hover:opacity-100 p-2 bg-amber-100 text-amber-600 rounded-xl hover:bg-amber-200 transition-all mr-2"
-                        onClick={(e) => { e.stopPropagation(); onEdit(p) }}
-                      >
-                        <Settings2 className="w-4 h-4" />
-                      </button>
-                      <ChevronRight
-                        className={`inline-block w-5 h-5 transition-transform ${
-                          isSelected ? "text-blue-600 translate-x-1" : "text-slate-200"
-                        }`}
-                      />
-                    </td>
-                  </tr>
+                      </td>
+
+                      {/* Chủ xe */}
+                      <td className="px-5 py-3">
+                        <span className="text-sm font-medium text-slate-700">
+                          {p.xe?.tenchuxe ?? "—"}
+                        </span>
+                      </td>
+
+                      {/* Ngày lập */}
+                      <td className="px-5 py-3">
+                        <span className="text-xs text-slate-500 tabular-nums">
+                          {p.ngaysuachua
+                            ? new Date(p.ngaysuachua).toLocaleDateString("vi-VN")
+                            : "—"}
+                        </span>
+                      </td>
+
+                     {/* Tổng tiền */}
+                        <td className="px-5 py-3">
+                          <span className="text-sm font-semibold text-red-600 tabular-nums">
+                            {(p.tongtien ?? 0).toLocaleString("vi-VN")}
+                          </span>
+                          <span className="ml-1 text-xs text-red-400">đ</span>
+                        </td>
+
+                      {/* Hạng mục — hiển thị count nếu có trong chiTiet */}
+                      <td className="px-5 py-3">
+                        {isSelected && chiTiet.length > 0 ? (
+                          <span className="text-xs font-semibold text-slate-600">
+                            {chiTiet.length} hạng mục
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-5 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onEdit(p) }}
+                            className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 transition-all"
+                          >
+                            <Settings2 size={12} />
+                            Sửa
+                          </button>
+                          <ChevronRight
+                            className={`w-4 h-4 transition-transform ${
+                              isSelected ? "text-slate-700 rotate-90" : "text-slate-300"
+                            }`}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+
+                    {/* ── Inline Detail Row ── */}
+                    {isSelected && chiTiet.length > 0 && (
+                      <tr key={`detail-${p.maphieusc}`} className="border-b border-slate-200">
+                        <td colSpan={7} className="px-5 pb-4 pt-0 bg-slate-50">
+                          <div className="border border-slate-200 rounded overflow-hidden">
+                            {/* Detail header */}
+                            <div className="flex items-center justify-between px-4 py-2 bg-white border-b border-slate-200">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                Chi tiết phiếu #{String(p.maphieusc).padStart(4, "0")}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                                Tổng:{" "}
+                                <span className="text-slate-900">
+                                  {(p.tongtien ?? 0).toLocaleString("vi-VN")} đ
+                                </span>
+                              </span>
+                            </div>
+
+                            {/* Detail table */}
+                            <table className="w-full text-left">
+                              <thead>
+                                <tr className="bg-slate-50 border-b border-slate-100">
+                                  {["Vật tư / Phụ tùng", "Số lượng", "Tiền công", "Thành tiền"].map((h) => (
+                                    <th
+                                      key={h}
+                                      className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+                                    >
+                                      {h}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {chiTiet.map((ct) => (
+                                  <tr
+                                    key={ct.mactpsc}
+                                    className="border-b border-slate-100 last:border-0"
+                                  >
+                                    <td className="px-4 py-2.5 text-sm font-medium text-slate-700">
+                                      {ct.vattuphutung?.tenvattu ?? "—"}
+                                    </td>
+                                    <td className="px-4 py-2.5 text-xs font-mono text-slate-500 tabular-nums">
+                                      ×{ct.soluong}
+                                    </td>
+                                    <td className="px-4 py-2.5 text-xs text-slate-500">
+                                      {ct.tiencong?.tennoidung ?? "—"}
+                                    </td>
+                                    <td className="px-4 py-2.5 text-sm font-semibold text-slate-700 tabular-nums">
+                                      {(ct.thanhtien ?? 0).toLocaleString("vi-VN")}
+                                      <span className="ml-1 text-xs font-normal text-slate-400">đ</span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 )
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* 🔹 Fix #2: Phân trang nằm TRONG thẻ div bọc bảng (border-t mới hiển thị đúng) */}
-        {totalPages > 1 && (
-          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
-            <p className="text-xs text-slate-400 font-medium">
-              Trang{" "}
-              <span className="font-black text-slate-600">{currentPage}</span>{" "}
-              / {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onPageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                const isNearCurrent = Math.abs(page - currentPage) <= 1
-                const isEdge = page === 1 || page === totalPages
-                if (!isNearCurrent && !isEdge) {
-                  if (page === 2 || page === totalPages - 1)
-                    return <span key={page} className="text-slate-300 text-xs px-1">...</span>
-                  return null
-                }
-                return (
-                  <button
-                    key={page}
-                    onClick={() => onPageChange(page)}
-                    className={`w-8 h-8 rounded-xl text-xs font-black transition-all
-                      ${page === currentPage
-                        ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                        : "text-slate-500 hover:bg-slate-100"
-                      }`}
-                  >
-                    {page}
-                  </button>
-                )
-              })}
-
-              <button
-                onClick={() => onPageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-              >
-                {/* 🔹 Fix #3: dùng ChevronRight thay vì import nhầm tên bị conflict */}
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
-      {/* --- CHI TIẾT PHIẾU ĐƯỢC CHỌN --- */}
-      {selectedPhieu && (
-        <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-2xl shadow-blue-900/20 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <div className="flex justify-between items-start mb-8">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <Package className="text-blue-400 w-6 h-6" />
-                <h3 className="text-2xl font-black tracking-tight">Chi tiết nội dung phiếu</h3>
-              </div>
-              <p className="text-slate-400 text-sm font-medium">
-                Mã số phiếu:{" "}
-                <span className="text-white font-mono">#{selectedPhieu.maphieusc}</span>
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Tổng chi phí</p>
-              <p className="text-3xl font-black text-blue-400 italic">
-                {(selectedPhieu.tongtien ?? 0).toLocaleString()}{" "}
-                <span className="text-sm not-italic uppercase">vnd</span>
-              </p>
-            </div>
-          </div>
+      {/* ── Pagination ── */}
+      <div className="flex items-center justify-between border-t border-slate-100 bg-white px-5 py-3">
+        <p className="text-xs text-slate-400">
+          Trang <span className="font-semibold text-slate-600">{currentPage}</span>{" "}
+          / <span className="font-semibold text-slate-600">{totalPages || 1}</span>
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="w-7 h-7 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft size={13} />
+          </button>
 
-          <div className="bg-white/5 rounded-3xl overflow-hidden border border-white/10">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-white/10">
-                  {HEADERS_CHITIET.map((col) => (
-                    <th key={col} className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                      {col}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {chiTiet.map((ct) => (
-                  <tr key={ct.mactpsc} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4 font-bold text-slate-200">
-                      {ct.vattuphutung?.tenvattu ?? "—"}
-                    </td>
-                    <td className="px-6 py-4 text-slate-400 font-mono italic">
-                      x{ct.soluong}
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-slate-300">
-                        {ct.tiencong?.tennoidung ?? "—"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 font-black text-blue-400">
-                      {(ct.thanhtien ?? 0).toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {Array.from({ length: totalPages }, (_, i) => i + 1)
+            .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+            .reduce<(number | "…")[]>((acc, p, i, arr) => {
+              if (i > 0 && (arr[i - 1] as number) !== p - 1) acc.push("…")
+              acc.push(p)
+              return acc
+            }, [])
+            .map((p, i) =>
+              p === "…" ? (
+                <span key={`ellipsis-${i}`} className="w-7 text-center text-xs text-slate-400">…</span>
+              ) : (
+                <button
+                  key={p}
+                  onClick={() => onPageChange(p as number)}
+                  className={`w-7 h-7 rounded text-xs font-medium transition-colors ${
+                    p === currentPage
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-500 hover:bg-slate-100"
+                  }`}
+                >
+                  {p}
+                </button>
+              )
+            )}
 
-          <div className="mt-6 flex justify-end gap-6 text-[11px] font-black uppercase tracking-[0.2em] text-slate-500 italic">
-            <span>Dịch vụ chuyên nghiệp</span>
-            <span className="text-blue-500">GaraPro System</span>
-          </div>
+          <button
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="w-7 h-7 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronRight size={13} />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   )
 }

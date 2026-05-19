@@ -1,4 +1,5 @@
-import { Car, DollarSign, ClipboardList, TrendingUp, TrendingDown } from "lucide-react"
+import { Car, DollarSign, ClipboardList, ArrowUp, ArrowDown, Minus } from "lucide-react"
+import { safeNumber } from "@/lib/format"
 
 interface Props {
   totalXe: number
@@ -8,77 +9,82 @@ interface Props {
   phieuChange: number
 }
 
+function TrendBadge({ value }: { value: string | number }) {
+  const str = String(value)
+  const isUp = str.startsWith("+") || (typeof value === "number" && value > 0)
+  const isDown = str.startsWith("-") || (typeof value === "number" && value < 0)
+  const isNeutral = !isUp && !isDown
+
+  return (
+    <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${
+      isUp ? "text-emerald-600" : isDown ? "text-red-500" : "text-slate-400"
+    }`}>
+      {isUp ? <ArrowUp size={10} /> : isDown ? <ArrowDown size={10} /> : <Minus size={10} />}
+      {str}
+    </span>
+  )
+}
+
 export default function StatsGrid({
   totalXe,
-  doanhThuHomNay, doanhThuChange,
-  soPhieuHomNay, phieuChange,
+  doanhThuHomNay,
+  doanhThuChange,
+  soPhieuHomNay,
+  phieuChange,
 }: Props) {
+  const doanhThuSafe = safeNumber(doanhThuHomNay)
+
   const stats = [
     {
-      title: "Tổng số xe",
-      value: totalXe.toLocaleString(),
-      icon: <Car className="w-6 h-6 text-emerald-600" />,
-      badge: "Trong hệ thống",
-      badgeStyle: "bg-slate-100 text-slate-500",
-      color: "bg-emerald-50",
+      label: "Tổng xe trong hệ thống",
+      value: safeNumber(totalXe).toLocaleString("vi-VN"),
+      unit: "xe",
+      icon: <Car size={14} className="text-slate-400" />,
       trend: null,
+      sub: "Tất cả phương tiện",
     },
     {
-      title: "Doanh thu hôm nay",
-      value: `${(doanhThuHomNay / 1000).toFixed(0)}k`,
-      icon: <DollarSign className="w-6 h-6 text-blue-600" />,
-      badge: doanhThuChange,
-      badgeStyle: doanhThuChange.startsWith("+")
-        ? "bg-emerald-100 text-emerald-600"
-        : "bg-rose-100 text-rose-600",
-      color: "bg-blue-50",
-      trend: doanhThuChange.startsWith("+") ? "up" : "down",
+      label: "Doanh thu hôm nay",
+      value: doanhThuSafe >= 1_000_000
+        ? `${(doanhThuSafe / 1_000_000).toFixed(1)}M`
+        : doanhThuSafe >= 1_000
+        ? `${(doanhThuSafe / 1_000).toFixed(0)}K`
+        : doanhThuSafe.toLocaleString("vi-VN"),
+      unit: "VND",
+      icon: <DollarSign size={14} className="text-slate-400" />,
+      trend: <TrendBadge value={doanhThuChange} />,
+      sub: "So với hôm qua",
     },
     {
-      title: "Phiếu sửa hôm nay",
-      value: soPhieuHomNay.toString(),
-      icon: <ClipboardList className="w-6 h-6 text-violet-600" />,
-      badge: phieuChange === 0
-        ? "Bằng hôm qua"
-        : phieuChange > 0
-          ? `+${phieuChange} so hôm qua`
-          : `${phieuChange} so hôm qua`,
-      badgeStyle: phieuChange >= 0
-        ? "bg-emerald-100 text-emerald-600"
-        : "bg-rose-100 text-rose-600",
-      color: "bg-violet-50",
-      trend: phieuChange >= 0 ? "up" : "down",
+      label: "Phiếu sửa hôm nay",
+      value: safeNumber(soPhieuHomNay).toString(),
+      unit: "phiếu",
+      icon: <ClipboardList size={14} className="text-slate-400" />,
+      trend: <TrendBadge value={phieuChange >= 0 ? `+${phieuChange}` : String(phieuChange)} />,
+      sub: "So với hôm qua",
     },
   ]
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-      {stats.map((stat, i) => (
-        <div
-          key={i}
-          className="group bg-white p-6 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_20px_50px_rgba(8,112,184,0.07)] transition-all duration-500 relative overflow-hidden"
-        >
-          <div className={`absolute -right-4 -top-4 w-24 h-24 rounded-full ${stat.color} opacity-20 group-hover:scale-150 transition-transform duration-700`} />
-
-          <div className="flex justify-between items-start mb-4 relative z-10">
-            <div className={`${stat.color} p-4 rounded-2xl`}>{stat.icon}</div>
-            {stat.trend === "up"
-              ? <TrendingUp className="w-4 h-4 text-emerald-400" />
-              : stat.trend === "down"
-                ? <TrendingDown className="w-4 h-4 text-rose-400" />
-                : null}
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-slate-200 border border-slate-200 rounded-lg overflow-hidden mb-5">
+      {stats.map((s, i) => (
+        <div key={i} className="bg-white px-5 py-4 flex flex-col gap-3">
+          {/* Label row */}
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{s.label}</span>
+            {s.icon}
           </div>
 
-          <div className="relative z-10">
-            <p className="text-slate-500 font-bold text-sm mb-1 uppercase tracking-wider">
-              {stat.title}
-            </p>
-            <div className="flex items-baseline gap-3">
-              <h3 className="text-4xl font-black text-slate-900">{stat.value}</h3>
-              <span className={`text-xs font-bold px-2 py-1 rounded-lg ${stat.badgeStyle}`}>
-                {stat.badge}
-              </span>
-            </div>
+          {/* Value */}
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-slate-900 tabular-nums leading-none">{s.value}</span>
+            <span className="text-xs text-slate-400 font-medium">{s.unit}</span>
+          </div>
+
+          {/* Sub / trend */}
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-slate-400">{s.sub}</span>
+            {s.trend}
           </div>
         </div>
       ))}

@@ -1,11 +1,21 @@
 "use client"
 
-import { ClipboardList } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useDashboardData } from "./hooks/useDashboardData"
 import StatsGrid from "./components/StatsGrid"
 import RecentPhieu from "./components/RecentPhieu"
 import DebtAlert from "./components/DebtAlert"
 import RevenueChart from "./components/RevenueChart"
+
+// Format today's date in Vietnamese
+function getTodayLabel() {
+  return new Date().toLocaleDateString("vi-VN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+}
 
 export default function DashboardPage() {
   const {
@@ -19,62 +29,63 @@ export default function DashboardPage() {
   } = useDashboardData()
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] p-6 lg:p-10 font-sans">
+    <div className="min-h-screen bg-slate-50">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-            <ClipboardList className="text-blue-600 w-8 h-8" />
-            Tổng quan hệ thống Gara
-          </h1>
-          <p className="text-slate-500 mt-1 font-medium">
-            Chào buổi sáng! Đây là những gì đang diễn ra hôm nay.
-          </p>
+      {/* ── Page Header ── */}
+      <div className="bg-white border-b border-slate-200 px-6 py-3 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+
+          {/* Left: title + date */}
+          <div>
+            <h1 className="text-sm font-bold text-slate-900">Dashboard</h1>
+            <p className="text-[11px] text-slate-400 capitalize">{getTodayLabel()}</p>
+          </div>
+
+          {/* Right: quick action */}
+          <a
+            href="/dashboard/phieu"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-md text-xs font-semibold transition-colors"
+          >
+            <Plus size={13} /> Lập phiếu mới
+          </a>
         </div>
-        <a
-          href="/dashboard/phieu"
-          className="bg-blue-600 text-white px-5 py-3 rounded-2xl font-black text-sm shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all"
-        >
-          + Lập phiếu mới
-        </a>
       </div>
 
-      {/* Loading */}
-      {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-        </div>
-      ) : (
-        <>
-          {/* 3 thẻ thống kê */}
-          <StatsGrid
-            totalXe={totalXe}
-            doanhThuHomNay={doanhThuHomNay}
-            doanhThuChange={doanhThuChange}
-            soPhieuHomNay={soPhieuHomNay}
-            phieuChange={phieuChange}
-          />
+      {/* ── Main Content ── */}
+      <div className="max-w-7xl mx-auto px-6 py-5">
 
-          {/* Biểu đồ + Phiếu gần nhất + Cảnh báo nợ */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Biểu đồ doanh thu - chiếm 2/3 */}
-            <div className="lg:col-span-2">
-              <RevenueChart data={revenueByMonth} />
-            </div>
-
-            {/* Cảnh báo nợ - chiếm 1/3 */}
-            <div className="lg:col-span-1">
-              <DebtAlert data={debtXe} />
-            </div>
-
-            {/* Phiếu gần nhất - full width */}
-            <div className="lg:col-span-3">
-              <RecentPhieu data={recentPhieu} />
-            </div>
+        {loading ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="w-5 h-5 border-2 border-slate-200 border-t-slate-600 rounded-full animate-spin" />
           </div>
-        </>
-      )}
+        ) : (
+          <div className="space-y-5">
+
+            {/* KPI strip */}
+            <StatsGrid
+              totalXe={totalXe}
+              doanhThuHomNay={doanhThuHomNay}
+              doanhThuChange={doanhThuChange}
+              soPhieuHomNay={soPhieuHomNay}
+              phieuChange={phieuChange}
+            />
+
+            {/* Analytics row: chart 2/3 + debt panel 1/3 */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div className="lg:col-span-2">
+                <RevenueChart data={revenueByMonth} />
+              </div>
+              <div className="lg:col-span-1">
+                <DebtAlert data={debtXe} />
+              </div>
+            </div>
+
+            {/* Recent activity — full width */}
+            <RecentPhieu data={recentPhieu} />
+
+          </div>
+        )}
+      </div>
     </div>
   )
 }

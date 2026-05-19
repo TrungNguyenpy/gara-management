@@ -1,4 +1,5 @@
-import { ClipboardList, Calendar, ChevronRight } from "lucide-react"
+import { safeNumber } from "@/lib/format"
+import { ArrowUpRight } from "lucide-react"
 
 interface Props {
   data: any[]
@@ -6,48 +7,79 @@ interface Props {
 
 export default function RecentPhieu({ data }: Props) {
   return (
-    <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100">
-      <div className="flex items-center justify-between mb-6">
-        <h4 className="font-black text-slate-800 text-lg flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-blue-600" />
-          Phiếu sửa gần nhất
-        </h4>
-        <a href="/dashboard/phieu" className="text-blue-600 text-sm font-bold hover:underline flex items-center gap-1">
-          Xem tất cả <ChevronRight className="w-4 h-4" />
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header */}
+      <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <span className="text-xs font-semibold text-slate-900">Phiếu sửa gần nhất</span>
+        <a
+          href="/dashboard/phieu"
+          className="flex items-center gap-0.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          Xem tất cả <ArrowUpRight size={11} />
         </a>
       </div>
 
+      {/* Table */}
       {data.length === 0 ? (
-        <p className="text-center text-slate-400 text-sm py-6 italic">Chưa có phiếu nào hôm nay</p>
+        <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu nào</div>
       ) : (
-        <div className="space-y-3">
-          {data.map((p) => (
-            <div
-              key={p.maphieusc}
-              className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-white hover:shadow-md transition-all border border-transparent hover:border-slate-100"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-xl bg-blue-100 flex items-center justify-center font-black text-blue-600 text-xs font-mono">
-                  #{p.maphieusc}
-                </div>
-                <div>
-                  <p className="font-bold text-slate-800 text-sm">
-                    {p.xe?.bienso ?? "—"} · {p.xe?.tenchuxe ?? "—"}
-                  </p>
-                  <div className="flex items-center gap-1 text-xs text-slate-400 font-medium mt-0.5">
-                    <Calendar className="w-3 h-3" />
-                    {p.ngaysuachua
-                      ? new Date(p.ngaysuachua).toLocaleDateString("vi-VN")
-                      : "—"}
-                  </div>
-                </div>
-              </div>
-              <span className="text-blue-600 font-black text-sm whitespace-nowrap">
-                {(p.tongtien ?? 0).toLocaleString()}
-                <span className="text-[10px] ml-1 text-blue-400">VND</span>
-              </span>
-            </div>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-slate-100">
+                {["Mã phiếu", "Biển số", "Chủ xe", "Ngày sửa", "Tổng tiền"].map((h, i) => (
+                  <th
+                    key={i}
+                    className={`px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider ${
+                      i === 4 ? "text-right" : "text-left"
+                    } whitespace-nowrap`}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((p, idx) => {
+                const rowKey = p.maphieusc ? `phieu-${p.maphieusc}` : `phieu-idx-${idx}`
+                const tongtien = safeNumber(p.tongtien)
+                const ngay = p.ngaysuachua
+                  ? new Date(p.ngaysuachua).toLocaleDateString("vi-VN", {
+                      day: "2-digit", month: "2-digit", year: "numeric",
+                    })
+                  : "—"
+
+                return (
+                  <tr
+                    key={rowKey}
+                    className="border-b border-slate-50 hover:bg-slate-50 transition-colors"
+                  >
+                    <td className="px-4 py-2.5">
+                      <span className="font-mono text-xs font-semibold text-slate-700">
+                        #{p.maphieusc ?? "—"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="font-mono text-xs text-slate-600">
+                        {p.xe?.bienso ?? "—"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="text-xs text-slate-700">{p.xe?.tenchuxe ?? "—"}</span>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="text-xs text-slate-500 tabular-nums">{ngay}</span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span className="text-xs font-semibold text-slate-800 tabular-nums">
+                        {tongtien > 0 ? tongtien.toLocaleString("vi-VN") + "đ" : "—"}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

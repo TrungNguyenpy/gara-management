@@ -1,73 +1,107 @@
-import { TrendingUp } from "lucide-react"
+import { safeNumber } from "@/lib/format"
 
 interface Props {
   data: { thang: string; doanhthu: number }[]
 }
 
 export default function RevenueChart({ data }: Props) {
-  const max = Math.max(...data.map((d) => d.doanhthu), 1)
-  const tongNam = data.reduce((s, d) => s + d.doanhthu, 0)
+  const safeData = (data || []).map(d => ({
+    thang: d.thang,
+    doanhthu: safeNumber(d.doanhthu),
+  }))
+
+  const max = Math.max(...safeData.map(d => d.doanhthu), 1)
+  const tongNam = safeData.reduce((s, d) => s + d.doanhthu, 0)
+  const currentMonthIdx = safeData.length - 1
+
+  const fmt = (n: number) =>
+    n >= 1_000_000
+      ? `${(n / 1_000_000).toFixed(1)}M`
+      : n >= 1_000
+      ? `${(n / 1_000).toFixed(0)}K`
+      : n.toString()
 
   return (
-    <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-8 rounded-[2rem] text-white shadow-xl relative overflow-hidden col-span-1 lg:col-span-2">
-      <TrendingUp className="absolute right-[-20px] bottom-[-20px] w-64 h-64 text-white opacity-10 rotate-12" />
-
-      <div className="relative z-10">
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <h4 className="text-xl font-black mb-1">Doanh thu theo tháng</h4>
-            <p className="text-blue-200 text-sm font-medium">
-              Tổng năm nay:{" "}
-              <span className="text-white font-black">
-                {(tongNam / 1_000_000).toFixed(1)}M VND
-              </span>
-            </p>
-          </div>
-          <span className="text-[10px] font-black bg-white/10 px-3 py-1.5 rounded-full uppercase tracking-widest">
-            {new Date().getFullYear()}
-          </span>
+    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      {/* Header */}
+      <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span className="text-xs font-semibold text-slate-900">Doanh thu theo tháng</span>
+          <span className="ml-2 text-[11px] text-slate-400">{new Date().getFullYear()}</span>
         </div>
+        <div className="text-right">
+          <span className="text-[11px] text-slate-400">Tổng năm&nbsp;</span>
+          <span className="text-xs font-bold text-slate-700 tabular-nums">{fmt(tongNam)} VND</span>
+        </div>
+      </div>
 
-        {data.length === 0 ? (
-          <p className="text-blue-200 text-sm italic text-center py-8">Chưa có dữ liệu</p>
-        ) : (
-          <div className="flex items-end gap-2 h-32">
-            {data.map((d, i) => {
-              const heightPct = max > 0 ? (d.doanhthu / max) * 100 : 0
-              const isCurrentMonth = i === data.length - 1
-
-              return (
-                <div key={d.thang} className="flex-1 flex flex-col items-center gap-1.5 group">
-                  {/* Tooltip doanh thu */}
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity text-[9px] font-black bg-white text-blue-700 px-1.5 py-0.5 rounded-lg whitespace-nowrap">
-                    {d.doanhthu > 0
-                      ? `${(d.doanhthu / 1000).toFixed(0)}k`
-                      : "0"}
-                  </div>
-
-                  {/* Bar */}
-                  <div className="w-full flex items-end" style={{ height: "80px" }}>
-                    <div
-                      className={`w-full rounded-t-lg transition-all duration-500 ${
-                        isCurrentMonth
-                          ? "bg-white shadow-[0_0_15px_rgba(255,255,255,0.4)]"
-                          : "bg-white/30 group-hover:bg-white/50"
-                      }`}
-                      style={{
-                        height: `${Math.max(heightPct, d.doanhthu > 0 ? 4 : 1)}%`,
-                        minHeight: "4px",
-                      }}
-                    />
-                  </div>
-
-                  {/* Label tháng */}
-                  <span className={`text-[9px] font-black ${isCurrentMonth ? "text-white" : "text-blue-300"}`}>
-                    {d.thang}
-                  </span>
-                </div>
-              )
-            })}
+      {/* Chart */}
+      <div className="px-5 pt-4 pb-5">
+        {safeData.length === 0 ? (
+          <div className="h-28 flex items-center justify-center text-xs text-slate-400 italic">
+            Chưa có dữ liệu
           </div>
+        ) : (
+          <>
+            {/* Y-axis labels + bars */}
+            <div className="flex gap-2 items-end h-28">
+              {safeData.map((d, i) => {
+                const heightPct = max > 0 ? (d.doanhthu / max) * 100 : 0
+                const isCurrent = i === currentMonthIdx
+                const isEmpty = d.doanhthu === 0
+
+                return (
+                  <div key={`${d.thang}-${i}`} className="flex-1 flex flex-col items-center gap-1 group relative">
+                    {/* Hover tooltip */}
+                    {!isEmpty && (
+                      <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                        <div className="bg-slate-800 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap">
+                          {fmt(d.doanhthu)}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bar container */}
+                    <div className="w-full flex items-end" style={{ height: "88px" }}>
+                      <div
+                        className={`w-full rounded-sm transition-all duration-300 ${
+                          isCurrent
+                            ? "bg-slate-800"
+                            : isEmpty
+                            ? "bg-slate-100"
+                            : "bg-slate-300 group-hover:bg-slate-400"
+                        }`}
+                        style={{
+                          height: isEmpty
+                            ? "3px"
+                            : `${Math.max(heightPct, 6)}%`,
+                        }}
+                      />
+                    </div>
+
+                    {/* Month label */}
+                    <span className={`text-[9px] font-semibold tabular-nums ${
+                      isCurrent ? "text-slate-800" : "text-slate-400"
+                    }`}>
+                      {d.thang}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center gap-4 mt-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm bg-slate-800" />
+                <span className="text-[11px] text-slate-500">Tháng hiện tại</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-sm bg-slate-300" />
+                <span className="text-[11px] text-slate-500">Các tháng trước</span>
+              </div>
+            </div>
+          </>
         )}
       </div>
     </div>

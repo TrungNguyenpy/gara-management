@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
 import { getAllXe, getAllHieuXe, createXe, deleteXe, updateXe } from "@/services/xeService"
 
 const ITEMS_PER_PAGE = 10
@@ -25,10 +25,41 @@ export function useXeData() {
   // Form thêm mới
   const [form, setForm] = useState(defaultForm)
 
+  // Search + filter (được điều khiển từ page)
+  const [search, setSearch] = useState("")
+  const [debtFilter, setDebtFilter] = useState<"all" | "debt" | "clear">("all")
+
   // Phân trang
   const [currentPage, setCurrentPage] = useState(1)
-  const totalPages = Math.ceil(data.length / ITEMS_PER_PAGE)
-  const pagedData = data.slice(
+
+  // ── Derived: filtered data ──
+  const filteredData = useMemo(() => {
+    let result = data
+
+    if (search.trim()) {
+      const q = search.trim().toLowerCase()
+      result = result.filter(
+        (x) =>
+          x.bienso?.toLowerCase().includes(q) ||
+          x.tenchuxe?.toLowerCase().includes(q) ||
+          x.dienthoai?.includes(q)
+      )
+    }
+
+    if (debtFilter === "debt") result = result.filter((x) => x.tienno > 0)
+    if (debtFilter === "clear") result = result.filter((x) => !x.tienno || x.tienno === 0)
+
+    return result
+  }, [data, search, debtFilter])
+
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / ITEMS_PER_PAGE))
+
+  // Reset về trang 1 khi filter/search thay đổi
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, debtFilter])
+
+  const pagedData = filteredData.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
@@ -39,7 +70,7 @@ export function useXeData() {
     try {
       const { data: xeData } = await getAllXe()
       setData(xeData || [])
-      setCurrentPage(1) // Reset về trang 1 khi reload
+      setCurrentPage(1)
     } catch (err) {
       console.error("Lỗi lấy dữ liệu xe:", err)
     } finally {
@@ -87,7 +118,8 @@ export function useXeData() {
   }
 
   const handleDelete = async (bienso: string) => {
-    if (!confirm(`Bạn có chắc muốn xóa xe ${bienso}?`)) return
+    // Confirm dialog đã được xử lý trong XePanel (double-confirm UX)
+    // Gọi thẳng API ở đây
     await deleteXe(bienso)
     setIsPanelOpen(false)
     await fetchData()
@@ -98,11 +130,6 @@ export function useXeData() {
 
     if (selectedXe.dienthoai && !isValidPhone(selectedXe.dienthoai))
       return alert("Số điện thoại không hợp lệ!")
-
-    const isDuplicate = data.some(
-      (x) => x.bienso === selectedXe.bienso && x !== selectedXe
-    )
-    if (isDuplicate) return alert("Biển số bị trùng!")
 
     const { bienso, ...updateData } = selectedXe
 
@@ -121,17 +148,35 @@ export function useXeData() {
   }
 
   return {
-    // Data
-    data, loading, hieuXes,
-    pagedData, currentPage, totalPages,
+    // Raw data (cho stats)
+    allData: data,
+
+    // Filtered + paged
+    filteredData,
+    pagedData,
+    loading,
+    hieuXes,
+
+    // Pagination
+    currentPage,
+    totalPages,
     setCurrentPage,
 
+    // Search & filter state (lifted vào hook để sync với pagination)
+    search,
+    setSearch,
+    debtFilter,
+    setDebtFilter,
+
     // Form thêm mới
-    form, setForm,
+    form,
+    setForm,
 
     // Panel
-    selectedXe, setSelectedXe,
-    isPanelOpen, setIsPanelOpen,
+    selectedXe,
+    setSelectedXe,
+    isPanelOpen,
+    setIsPanelOpen,
 
     // Actions
     openDetail,

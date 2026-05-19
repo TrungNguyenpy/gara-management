@@ -1,23 +1,21 @@
 "use client"
 
 import { useState } from "react"
+import { ClipboardList, Plus, Search } from "lucide-react"
 import { usePhieuData } from "./hooks/usePhieuData"
 import { usePhieuForm } from "./hooks/usePhieuForm"
 import PhieuTable from "./components/PhieuTable"
 import PhieuForm from "./components/PhieuForm"
-import { ClipboardList, Plus, X } from "lucide-react"
 
-// 🔹 Fix #1: tên component phải viết hoa (PascalCase)
-// "phieusuachua" → "PhieuSuaChua", Next.js yêu cầu page export default là function bình thường
-// nhưng component dùng ở nơi khác bắt buộc PascalCase
 export default function PhieuSuaChua() {
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
+  const [search, setSearch] = useState("")
 
   const {
     xe, vatTu, tienCong,
     fetchPhieu,
     selectedPhieu, chiTiet, handleSelectPhieu,
-    pagedPhieu, currentPage, totalPages, setCurrentPage,
+    phieuList, pagedPhieu, currentPage, totalPages, setCurrentPage,
   } = usePhieuData()
 
   const {
@@ -31,106 +29,143 @@ export default function PhieuSuaChua() {
     handleCancelEdit,
   } = usePhieuForm(vatTu, tienCong, fetchPhieu)
 
-  const openAddModal = () => {
+  const handleOpenAdd = () => {
     handleCancelEdit()
-    setIsModalOpen(true)
+    setFormOpen(true)
   }
 
-  const openEditModal = (phieu: any) => {
+  const handleOpenEdit = (phieu: any) => {
     handleEdit(phieu)
-    setIsModalOpen(true)
+    setFormOpen(true)
   }
 
-  const closeModal = () => {
-    setIsModalOpen(false)
+  const handleClose = () => {
+    setFormOpen(false)
     handleCancelEdit()
   }
 
-  // 🔹 Fix #2: handleSubmit/handleUpdate là async, đóng modal SAU KHI thành công
-  // Không đóng modal ngay lập tức vì nếu có lỗi validate/API thì modal đóng mà không báo lỗi
   const handleSubmitAndClose = async () => {
     await handleSubmit()
-    closeModal()
+    setFormOpen(false)
   }
 
   const handleUpdateAndClose = async () => {
     await handleUpdate()
-    closeModal()
+    setFormOpen(false)
   }
 
+  // Client-side search filter theo biển số / tên chủ xe / mã phiếu
+  const filteredList = pagedPhieu.filter((p) => {
+    const q = search.toLowerCase()
+    return (
+      !q ||
+      p.xe?.bienso?.toLowerCase().includes(q) ||
+      p.xe?.tenchuxe?.toLowerCase().includes(q) ||
+      String(p.maphieusc).includes(q)
+    )
+  })
+
+  const tongDoanhThu = phieuList.reduce((s: number, p: any) => s + (p.tongtien ?? 0), 0)
+
   return (
-    <div className="p-6 lg:p-10 bg-[#F8FAFC] min-h-screen font-sans relative">
+    <div className="min-h-screen bg-slate-100">
+      <div className="mx-auto max-w-7xl px-4 py-6">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <ClipboardList className="text-blue-600 w-8 h-8" />
-            Phiếu Sửa Chữa
-          </h1>
-          <p className="text-slate-500 font-medium mt-1">
-            Quản lý chi tiết vật tư, tiền công và lịch sử bảo trì.
-          </p>
-        </div>
+          {/* ── Page Header ── */}
+          <div className="flex items-center justify-between gap-6 border-b border-slate-200 px-5 py-4">
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center justify-center w-8 h-8 rounded-md bg-slate-900 text-white">
+                <ClipboardList size={16} />
+              </div>
+              <div>
+                <h1 className="text-sm font-semibold text-slate-900 leading-none">
+                  Phiếu Sửa Chữa
+                </h1>
+                <p className="text-xs text-slate-400 mt-0.5 leading-none">
+                  Quản lý vật tư, tiền công, lịch sử bảo trì
+                </p>
+              </div>
+            </div>
 
-        <button
-          onClick={openAddModal}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-blue-200 transition-all active:scale-95 flex items-center gap-2 justify-center"
-        >
-          <Plus size={18} /> Lập phiếu mới
-        </button>
-      </div>
-
-      {/* Danh sách phiếu */}
-      {/* 🔹 Fix #3: truyền pagedPhieu thay vì phieuList để phân trang hoạt động */}
-      <div className="w-full">
-        <PhieuTable
-          phieuList={pagedPhieu}
-          selectedPhieu={selectedPhieu}
-          chiTiet={chiTiet}
-          onSelectPhieu={handleSelectPhieu}
-          onEdit={openEditModal}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
-      </div>
-
-      {/* Modal Form */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-          <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300"
-            onClick={closeModal}
-          />
-          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-300">
-            <button
-              onClick={closeModal}
-              className="absolute top-4 right-4 z-[60] p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
-            >
-              <X size={20} />
-            </button>
-
-            <PhieuForm
-              xe={xe}
-              vatTu={vatTu}
-              tienCong={tienCong}
-              selectedXe={selectedXe}
-              setSelectedXe={setSelectedXe}
-              items={items}
-              addItem={addItem}
-              removeItem={removeItem}
-              updateItem={updateItem}
-              total={total}
-              isEditing={isEditing}
-              editingPhieu={editingPhieu}
-              onSubmit={handleSubmitAndClose}
-              onUpdate={handleUpdateAndClose}
-              onCancel={closeModal}
-            />
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm biển số, chủ xe..."
+                  className="h-8 w-52 rounded border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white transition-colors"
+                />
+              </div>
+              <button
+                onClick={handleOpenAdd}
+                className="flex items-center gap-1.5 h-8 rounded bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-700 transition-colors"
+              >
+                <Plus size={13} />
+                Lập phiếu
+              </button>
+            </div>
           </div>
+
+          {/* ── Toolbar / Stats ── */}
+          <div className="flex items-center gap-6 border-b border-slate-100 bg-white px-5 py-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-slate-400">Tổng phiếu</span>
+              <span className="text-xs font-semibold text-slate-700">{phieuList.length}</span>
+            </div>
+            <span className="text-slate-200 text-xs">|</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-slate-400">Doanh thu</span>
+              <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                {tongDoanhThu.toLocaleString("vi-VN")} đ
+              </span>
+            </div>
+            {search && (
+              <>
+                <span className="text-slate-200 text-xs">|</span>
+                <span className="text-xs text-slate-400">
+                  Kết quả: <span className="font-semibold text-slate-600">{filteredList.length}</span>
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* ── Expandable Form ── */}
+          <PhieuForm
+            xe={xe}
+            vatTu={vatTu}
+            tienCong={tienCong}
+            selectedXe={selectedXe}
+            setSelectedXe={setSelectedXe}
+            items={items}
+            addItem={addItem}
+            removeItem={removeItem}
+            updateItem={updateItem}
+            total={total}
+            isEditing={isEditing}
+            editingPhieu={editingPhieu}
+            isOpen={formOpen}
+            onSubmit={handleSubmitAndClose}
+            onUpdate={handleUpdateAndClose}
+            onCancel={handleClose}
+          />
+
+          {/* ── Table ── */}
+          <PhieuTable
+            phieuList={filteredList}
+            selectedPhieu={selectedPhieu}
+            chiTiet={chiTiet}
+            onSelectPhieu={handleSelectPhieu}
+            onEdit={handleOpenEdit}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+
         </div>
-      )}
+      </div>
     </div>
   )
 }
