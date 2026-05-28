@@ -54,6 +54,8 @@ export default function XePage() {
     try {
       await handleCreate()
       setIsFormOpen(false)
+    } catch (error: any) {
+      alert(error.message || "Không thể tiếp nhận xe. Vui lòng kiểm tra lại giới hạn trong ngày.");
     } finally {
       setFormLoading(false)
     }

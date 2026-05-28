@@ -112,8 +112,8 @@ export function useXeData() {
       await createXe(form)
       setForm(defaultForm)
       await fetchData()
-    } catch {
-      alert("Lỗi khi thêm xe")
+    } catch (err: any) {
+      alert(err.message || "Lỗi khi thêm xe")
     }
   }
 

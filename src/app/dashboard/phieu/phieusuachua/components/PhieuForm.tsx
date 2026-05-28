@@ -34,7 +34,10 @@ export default function PhieuForm({
   if (!isOpen) return null
 
   const vatTuOptions = vatTu.map((v) => ({ value: v.mavattu, label: v.tenvattu }))
-  const tienCongOptions = tienCong.map((t) => ({ value: t.matiencong, label: t.tennoidung }))
+  const tienCongOptions = tienCong.map((t) => ({
+    value: t.matiencong,
+    label: `${t.tennoidung} - ${t.chiphi.toLocaleString('vi-VN')} đ`
+  }))
 
   return (
     <div className="border-b border-slate-200 bg-white animate-in slide-in-from-top-2 duration-150">

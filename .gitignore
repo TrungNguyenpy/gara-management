@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Bỏ qua các file cấu hình/setup hệ thống để Gemini không đọc
+.next/
+node_modules/
+package.json
+package-lock.json
+next.config.mjs
+tsconfig.json
+.env*
+tailwind.config.ts
+postcss.config.mjs

@@ -11,13 +11,15 @@ import {
   Wrench,
   ChevronRight,
   Receipt,
-  Banknote
+  Banknote,
+  Settings2
 } from "lucide-react"
 
 const menu = [
   { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { name: "Quản lý xe", path: "/dashboard/xe", icon: Car },
   { name: "Vật tư", path: "/dashboard/vattu", icon: Package },
+  { name: "Quy định", path: "/dashboard/adminrules", icon: Settings2 },
 ]
 
 const phieuSubMenu = [
